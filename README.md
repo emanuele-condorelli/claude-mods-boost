@@ -66,6 +66,12 @@ A step-by-step look at the code change is in [`docs/how-it-works.md`](docs/how-i
 - I did not run a separate type-check on the changed file.
 - Rename and layout are mine; if Hamza wants any of it upstream, it is his to take under the same license.
 
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=emanuele-condorelli/claude-mods-boost&type=Date)](https://star-history.com/#emanuele-condorelli/claude-mods-boost&Date)
+
+If the mod is useful to you, a star helps others find it. The chart above is drawn by [star-history.com](https://star-history.com) from the public GitHub data, and it stays flat until the first star arrives.
+
 ## Credits and license
 
 - `where-am-i` by [Hamza Zafar](https://github.com/hamzafer), MIT, from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods). His copyright and license text are kept in [`plugins/where-am-i-boost/LICENSE`](plugins/where-am-i-boost/LICENSE).
