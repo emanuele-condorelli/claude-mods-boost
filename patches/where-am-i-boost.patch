@@ -1,0 +1,131 @@
+diff -ruN a/mods/where-am-i/.claude-plugin/plugin.json b/mods/where-am-i/.claude-plugin/plugin.json
+--- a/mods/where-am-i/.claude-plugin/plugin.json
++++ b/mods/where-am-i/.claude-plugin/plugin.json
+@@ -1,7 +1,7 @@
+ {
+-  "name": "where-am-i",
+-  "version": "0.1.10",
+-  "description": "A live recap above the prompt: goal, doing now, waiting on you, next. /where for a longer one.",
++  "name": "where-am-i-boost",
++  "version": "0.1.0",
++  "description": "Where am I Boost: the session recap (goal, now, waiting on you, next) in a side pane instead of a band above the prompt. Fork of where-am-i by Hamza Zafar (MIT). /where opens the pane, /where long prints the longer recap.",
+   "author": {
+     "name": "Hamza Zafar",
+     "url": "https://github.com/hamzafer"
+diff -ruN a/mods/where-am-i/hooks/register.tsx b/mods/where-am-i/hooks/register.tsx
+--- a/mods/where-am-i/hooks/register.tsx
++++ b/mods/where-am-i/hooks/register.tsx
+@@ -7,12 +7,15 @@
+ 
+ const MODEL = 'haiku'
+ const MAX_LOG = 20
++const PANE = 'where-am-i-boost'
++const TITLE = 'Where am I Boost'
++let lastSig = ''
+ 
+ // Held by the host, so the recap survives a hot reload of this file.
+-const recap = atom({ plugin: 'where-am-i', key: 'recap' } as const, null as Recap | null)
+-const live = atom({ plugin: 'where-am-i', key: 'live' } as const, '')
++const recap = atom({ plugin: 'where-am-i-boost', key: 'recap' } as const, null as Recap | null)
++const live = atom({ plugin: 'where-am-i-boost', key: 'live' } as const, '')
+ // The turn a summary may still land for. Held by the host too, so a summary from before a hot reload sees a newer turn.
+-const latest = atom({ plugin: 'where-am-i', key: 'turn' } as const, '')
++const latest = atom({ plugin: 'where-am-i-boost', key: 'turn' } as const, '')
+ // True while the next-steps mod shows its list of next prompts: this band leaves out its own next meanwhile.
+ const nextStepsActive = { plugin: 'next-steps', key: 'active' } as const
+ 
+@@ -36,7 +39,17 @@
+ 
+   on('session.start', async ($, e, next) => {
+     const r = await next(e)
+-    await $.command.register({ name: 'where', description: 'Recap the session so far in a few bullets' }).catch(() => {}) // a name Claude Code already has is refused: start anyway
++    await $.command.register({ name: 'where', description: 'Open the session recap pane (/where long: longer recap in chat)' }).catch(() => {}) // a name Claude Code already has is refused: start anyway
++    await $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
++    $.clock.every(2000, () => {
++      void (async () => {
++        const sig = JSON.stringify([await read($, recap), await read($, live)])
++        if (sig !== lastSig) {
++          lastSig = sig
++          $.ui.invalidate('ui.render')
++        }
++      })().catch(() => undefined)
++    })
+     return r
+   })
+ 
+@@ -95,40 +108,34 @@
+     return r
+   })
+ 
+-  on('command.run', { command: 'where' }, async $ => ({ text: await longRecap($, prompt, log) }))
+-
+-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+-    const rest = await next(e) // what other mods and Claude Code draw here stays
+-    const r = await read($, recap)
+-    if (e.props.hasSurvey || !r) return rest
++  // /where opens the side pane; /where long prints the longer recap in the chat.
++  on('command.run', { command: 'where' }, async ($, e) => {
++    if (String(e.args ?? '').trim().toLowerCase() === 'long') return { text: await longRecap($, prompt, log) }
++    await $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
++    return { text: 'Where am I is open in the side pane. /where long prints the longer recap here.' }
++  })
+ 
++  // The recap lives in a side pane, not in the band above the prompt.
++  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+     const { Box, Text } = $.ui.resolve(e)
+-    const now = clip((await read($, live)) || r.now)
++    const r = await read($, recap)
++    if (!r) return <Text dimColor>Nothing yet: the recap appears after Claude's first answer.</Text>
++    const now = (await read($, live)) || r.now
+     const { value: hasNextSteps = false } = await $.state.get(nextStepsActive)
+-    const nextStep = hasNextSteps ? '' : r.next
+-
+-    const mine = (
+-      <Box flexDirection="column" paddingX={1}>
+-        <Text wrap="truncate-end">
+-          <Text color="cyan" bold>{'◆ Goal: '}</Text>
+-          <Text>{clip(r.goal)}</Text>
+-        </Text>
+-        <Text wrap="truncate-end">
+-          <Text dimColor>{'  now: '}</Text>
+-          <Text>{now}</Text>
+-          {nextStep !== '' && <Text dimColor>{'  ·  next: '}</Text>}
+-          {nextStep !== '' && <Text>{clip(nextStep)}</Text>}
+-        </Text>
+-        {r.waiting !== '' && (
+-          <Text wrap="truncate-end">
+-            <Text bold>{'  waiting on you: '}</Text>
+-            <Text>{clip(r.waiting)}</Text>
+-          </Text>
+-        )}
++    const row = (label: string, text: string, color?: string) => (
++      <Box key={label} flexDirection="column" marginBottom={1}>
++        <Text bold color={color}>{label}</Text>
++        <Text wrap="wrap">{text}</Text>
++      </Box>
++    )
++    return (
++      <Box flexDirection="column" width={Math.max(20, e.props.bodyColumns)}>
++        {row('Goal', r.goal, 'cyan')}
++        {row('Now', now, 'green')}
++        {r.waiting !== '' ? row('Waiting on you', r.waiting, 'yellow') : null}
++        {!hasNextSteps && r.next !== '' ? row('Next', r.next, 'magenta') : null}
+       </Box>
+     )
+-    bandOrder ??= readBandOrder($).catch(() => [])
+-    return stackBands(rest, 'where-am-i', mine, 'above', await bandOrder) // above what other mods draw, unless the band order says otherwise
+   })
+ 
+   // Claude Code 2.1.323+: the engine stacks each plugin's row; the band order sorts them here.
+diff -ruN a/mods/where-am-i/types/index.d.ts b/mods/where-am-i/types/index.d.ts
+--- a/mods/where-am-i/types/index.d.ts
++++ b/mods/where-am-i/types/index.d.ts
+@@ -2,7 +2,7 @@
+ 
+ declare module 'claude-code' {
+   interface PluginState {
+-    'where-am-i': { recap: Recap | null; live: string; turn: string }
++    'where-am-i-boost': { recap: Recap | null; live: string; turn: string }
+     // Owned by the next-steps mod, read here. Kept the same as its own contract.
+     'next-steps': { steps: { turnId: string; items: string[] } | null; active: boolean }
+   }

@@ -1,0 +1,10 @@
+{
+  "name": "where-am-i-boost",
+  "version": "0.1.0",
+  "description": "Where am I Boost: the session recap (goal, now, waiting on you, next) in a side pane instead of a band above the prompt. Fork of where-am-i by Hamza Zafar (MIT). /where opens the pane, /where long prints the longer recap.",
+  "author": {
+    "name": "Hamza Zafar",
+    "url": "https://github.com/hamzafer"
+  },
+  "types": "./types/index.d.ts"
+}

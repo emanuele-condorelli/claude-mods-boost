@@ -1,0 +1,15 @@
+{
+  "name": "where-am-i-boost",
+  "owner": {
+    "name": "emanuele-condorelli",
+    "url": "https://github.com/emanuele-condorelli"
+  },
+  "plugins": [
+    {
+      "name": "where-am-i-boost",
+      "source": "./plugins/where-am-i-boost",
+      "description": "Where am I Boost: the session recap (goal, now, waiting on you, next) in a side pane instead of a band above the prompt. Fork of where-am-i by Hamza Zafar (MIT). /where opens the pane, /where long prints the longer recap."
+    }
+  ],
+  "description": "Where Am I Boost: a side-pane fork of where-am-i by Hamza Zafar (MIT)."
+}
