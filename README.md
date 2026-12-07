@@ -10,6 +10,14 @@ It is a fork of [`where-am-i`](https://github.com/hamzafer/claude-code-mods/tree
 
 (The screenshots come from a real session, so the text is in Italian.)
 
+| Needs | Code size | Commands | License |
+|:---:|:---:|:---:|:---:|
+| Claude Code ≥ ~2.1.323 | 16.9 KB (3 source files) | `/where`, `/where long` | MIT |
+
+Code size measured with `wc -c` on `hooks/bands.ts`, `hooks/register.tsx` and `types/index.d.ts` (4483 + 12021 + 392 bytes). The version needed is from upstream's mod API; I did not test older versions.
+
+---
+
 ## Why I made it
 
 `where-am-i` is a great idea. When a session gets long you lose track: what was I asking, what is Claude doing, is it waiting for me? A short recap fixes that.
@@ -65,6 +73,25 @@ A step-by-step look at the code change is in [`docs/how-it-works.md`](docs/how-i
 - The upstream tests check the old band, so they are not included. They would need rewriting for the pane.
 - I did not run a separate type-check on the changed file.
 - Rename and layout are mine; if Hamza wants any of it upstream, it is his to take under the same license.
+
+## Repository structure
+
+```
+README.md                         this file
+LICENSE                           MIT (my changes)
+.claude-plugin/marketplace.json   makes the repo installable as a marketplace
+plugins/where-am-i-boost/         the mod: hooks/, types/, plugin.json, upstream LICENSE
+patches/where-am-i-boost.patch    my whole change as a diff against upstream
+docs/how-it-works.md              step-by-step look at the code change
+images/                           the two screenshots above
+```
+
+## Documentation
+
+| Document | What it is for |
+| --- | --- |
+| [`docs/how-it-works.md`](docs/how-it-works.md) | The code change, step by step |
+| [`patches/where-am-i-boost.patch`](patches/where-am-i-boost.patch) | Exact diff against upstream commit `22f830d` |
 
 ## Star history
 
